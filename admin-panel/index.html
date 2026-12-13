@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 system-ui,sans-serif;background:#fbf3f6;color:#2a0a1a}
+main{max-width:860px;margin:0 auto;padding:20px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}
+h1{font-size:22px;margin:0}
+button,input,textarea{font:inherit}
+input,textarea{width:100%;padding:10px 12px;border:1px solid #d9b8c6;border-radius:8px;background:#fff}
+label{display:block;margin:12px 0 4px;font-weight:600}
+.btn{border:0;border-radius:8px;padding:9px 16px;background:#c4165f;color:#fff;font-weight:600;cursor:pointer}
+.btn.alt{background:#fff;color:#c4165f;border:1px solid #c4165f}
+.btn.bad{background:#fff;color:#b00020;border:1px solid #b00020}
+.card{background:#fff;border:1px solid #ecd2dc;border-radius:12px;padding:16px;margin-bottom:12px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.meta{color:#7a5566;font-size:13px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:10px}
+.thumbs div{background:#fff7fa;border:1px solid #ecd2dc;border-radius:8px;padding:6px}
+.thumbs img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:6px}
+.thumbs input{margin-top:4px;padding:6px 8px;font-size:13px}
+#err{color:#b00020;min-height:1.4em}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid #f5b34a;outline-offset:2px}
+</style></head><body><main>
+
+<section id="login" hidden class="card" style="max-width:360px;margin:12vh auto">
+  <h1>Admin login</h1>
+  <label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password">
+  <p id="lerr" style="color:#b00020;min-height:1.4em"></p>
+  <button class="btn" id="go">Login</button>
+</section>
+
+<section id="app" hidden>
+  <header><h1 id="brand"></h1><div class="acts"><button class="btn" id="new">New surprise</button><button class="btn alt" id="out">Logout</button></div></header>
+  <div id="list"></div>
+
+  <form id="ed" class="card" hidden>
+    <h2 id="edt" style="margin-top:0"></h2>
+    <div class="two">
+      <div><label for="f_r">Kiske liye (naam)</label><input id="f_r" required maxlength="60"></div>
+      <div><label for="f_a">Umar (optional)</label><input id="f_a" type="number" min="1" max="120"></div>
+    </div>
+    <label for="f_s">Tumhara naam (bhejne wala)</label><input id="f_s" required maxlength="60">
+    <label for="f_b">Balloon messages (har line ek balloon, max 6)</label>
+    <textarea id="f_b" rows="4" placeholder="Your laugh can fix almost any day&#10;Even boring days feel good when you are there"></textarea>
+    <label for="f_l">Letter</label><textarea id="f_l" rows="6" maxlength="3000"></textarea>
+    <label for="f_p">Photos (max 10)</label><input id="f_p" type="file" accept="image/*" multiple>
+    <div class="thumbs" id="th"></div>
+    <p id="err" role="alert"></p>
+    <div class="acts"><button class="btn" id="save">Save surprise</button><button class="btn alt" type="button" id="cancel">Cancel</button></div>
+  </form>
+</section>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let cfg={},editId=null,photos=[];
+const view=v=>{$('#login').hidden=v!=='login';$('#app').hidden=v!=='app'};
+async function api(u,m='GET',b){
+  const r=await fetch(u,{method:m,headers:{'Content-Type':'application/json'},body:b&&JSON.stringify(b)});
+  if(r.status===401&&u!=='/login'){view('login');throw 0}
+  const j=await r.json();if(!r.ok)throw new Error(j.error||'Error');return j;
+}
+$('#go').onclick=async()=>{try{await api('/login','POST',{password:$('#pw').value});init()}catch(e){$('#lerr').textContent=e.message}};
+$('#pw').onkeydown=e=>{if(e.key==='Enter')$('#go').click()};
+$('#out').onclick=async()=>{await api('/logout','POST');view('login')};
+$('#new').onclick=()=>openEd();
+$('#cancel').onclick=()=>{$('#ed').hidden=true};
+
+async function init(){
+  cfg=await (await fetch('/api/config')).json();
+  document.title=cfg.brand+' Admin';$('#brand').textContent=cfg.brand+' admin';
+  try{await load();view('app')}catch(e){if(e)console.error(e)}
+}
+const link=s=>(cfg.publicUrl||'')+'/s/'+s;
+async function load(){
+  const rows=await api('/api/surprises');
+  $('#list').innerHTML=rows.length?rows.map(r=>`<div class="card row">
+    <div><b>${esc(r.recipient)}</b> <span class="meta">from ${esc(r.sender)}</span><br>
+    <span class="meta">${r.views} views · ${r.thanks} thanks · ${new Date(r.created_at).toLocaleDateString()}</span></div>
+    <div class="acts" data-id="${r.id}" data-slug="${esc(r.slug)}">
+      <button class="btn" data-a="copy">Copy link</button>
+      <button class="btn alt" data-a="open">Open</button>
+      <button class="btn alt" data-a="edit">Edit</button>
+      <button class="btn bad" data-a="del">Delete</button></div></div>`).join('')
+    :'<div class="card">Abhi koi surprise nahi hai. "New surprise" dabao.</div>';
+}
+$('#list').onclick=async e=>{
+  const a=e.target.dataset.a;if(!a)return;
+  const box=e.target.parentElement,id=box.dataset.id,slug=box.dataset.slug;
+  if(a==='copy'){await navigator.clipboard.writeText(link(slug));e.target.textContent='Copied!'}
+  if(a==='open')window.open(link(slug),'_blank');
+  if(a==='edit')openEd(await api('/api/surprises/'+id));
+  if(a==='del'&&confirm('Ye surprise delete kar dein?')){await api('/api/surprises/'+id,'DELETE');load()}
+};
+function openEd(d){
+  editId=d?d.id:null;photos=d?d.photos:[];
+  $('#edt').textContent=d?'Edit surprise':'New surprise';
+  $('#f_r').value=d?d.recipient:'';$('#f_a').value=d&&d.age||'';$('#f_s').value=d?d.sender:'';
+  $('#f_b').value=d?d.balloons.join('\n'):'';$('#f_l').value=d?d.letter:'';$('#f_p').value='';$('#err').textContent='';
+  drawThumbs();$('#ed').hidden=false;$('#ed').scrollIntoView({behavior:'smooth'});
+}
+function drawThumbs(){
+  $('#th').innerHTML=photos.map((p,i)=>`<div><img src="${esc(p.src)}" alt=""><input data-i="${i}" value="${esc(p.caption)}" placeholder="Caption" maxlength="80"><button type="button" class="btn bad" style="margin-top:4px;padding:4px 10px" data-rm="${i}">Remove</button></div>`).join('');
+}
+$('#th').oninput=e=>{if(e.target.dataset.i!=null)photos[e.target.dataset.i].caption=e.target.value};
+$('#th').onclick=e=>{if(e.target.dataset.rm!=null){photos.splice(e.target.dataset.rm,1);drawThumbs()}};
+const shrink=f=>new Promise(res=>{const i=new Image();i.onload=()=>{const s=Math.min(1,900/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*s;c.height=i.height*s;c.getContext('2d').drawImage(i,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.72))};i.src=URL.createObjectURL(f)});
+$('#f_p').onchange=async e=>{
+  for(const f of e.target.files){if(photos.length>=10)break;photos.push({src:await shrink(f),caption:''})}
+  e.target.value='';drawThumbs();
+};
+$('#ed').onsubmit=async e=>{
+  e.preventDefault();$('#err').textContent='';
+  const body={recipient:$('#f_r').value,age:$('#f_a').value,sender:$('#f_s').value,letter:$('#f_l').value,balloons:$('#f_b').value.split('\n'),photos};
+  try{
+    const r=editId?await api('/api/surprises/'+editId,'PUT',body):await api('/api/surprises','POST',body);
+    $('#ed').hidden=true;await load();
+  }catch(er){$('#err').textContent=er.message||'Save nahi hua'}
+};
+init();
+</script></body></html>

@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>A surprise for you 🎁</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800&family=Caveat:wght@600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{font-family:Inter,system-ui,sans-serif;color:#fff;background:radial-gradient(circle at 50% 0,#5a1236,#1b0610 70%);overflow:hidden}
+.scr{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;opacity:0;pointer-events:none;transition:opacity .6s}
+.scr.on{opacity:1;pointer-events:auto}
+.light{background:linear-gradient(#fff6f2,#ffd3e3);color:#a0104f}
+.hot{background:#b0124f}
+.emoji{font-size:96px;line-height:1}
+.big,.big2,.big3{font-family:'Playfair Display',serif;font-weight:800;line-height:1.1}
+.big{font-size:clamp(34px,11vw,64px)}.big2{font-size:clamp(26px,8vw,40px)}.big3{font-size:clamp(42px,14vw,76px);letter-spacing:.03em}
+em{font-style:normal;color:#ff7aae}.light em{color:#d6195f}
+.lead{font-size:18px;max-width:340px;opacity:.92}
+small{opacity:.7;font-size:14px}
+.script{font:700 48px Caveat,cursive;color:#f5b34a}
+.stk{width:min(46vw,190px);height:auto;pointer-events:none;flex:none}
+@media (max-height:660px){.stk{width:120px}}
+.pill{border:0;border-radius:99px;padding:14px 28px;background:linear-gradient(90deg,#ff3d86,#e11d74);color:#fff;font:600 16px Inter,sans-serif;box-shadow:0 8px 24px #e11d7466;cursor:pointer}
+.pill:disabled{opacity:.7}
+.cake{display:flex;flex-direction:column;align-items:center;font-size:130px;line-height:1;cursor:pointer}
+.flame{font-size:48px;margin-bottom:-4px;animation:fl .5s infinite alternate;transition:opacity .4s}
+@keyframes fl{to{transform:scale(1.15) rotate(4deg)}}
+.sky{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;min-height:100px}
+.bal{font-size:70px;background:none;border:0;cursor:pointer;animation:fy 2.8s ease-in-out infinite alternate}
+@keyframes fy{to{transform:translateY(-14px) rotate(4deg)}}
+.msgs{width:min(420px,100%);max-height:32vh;overflow:auto}
+.msg{background:#ffffff14;border:1px solid #ffffff30;border-radius:14px;padding:12px 16px;margin:6px 0;animation:pop .4s both}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+.strip{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;width:100%;padding:18px 14vw}
+figure{flex:0 0 72%;max-width:290px;scroll-snap-align:center;background:#fff;color:#333;padding:10px 10px 14px;border-radius:6px;transform:rotate(-2deg)}
+figure:nth-child(even){transform:rotate(2deg)}
+figure img{width:100%;aspect-ratio:3/4;object-fit:cover;display:block;border-radius:3px}
+figcaption{font:700 22px Caveat,cursive;margin-top:8px}
+.letter{background:#fff4dc;color:#3b2a1a;font:600 24px/1.5 Caveat,cursive;padding:24px;border-radius:12px;max-width:440px;width:100%;text-align:left;max-height:50vh;overflow:auto;box-shadow:0 20px 50px #0008;transform:rotate(-1deg)}
+.letter p{white-space:pre-wrap}
+#cv{position:fixed;inset:0;pointer-events:none;z-index:10}
+:focus-visible{outline:3px solid #f5b34a;outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head>
+<body><main id="app"></main><canvas id="cv"></canvas>
+<script>
+const slug=location.pathname.split('/').pop();
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cv=document.getElementById('cv'),cx=cv.getContext('2d');let P=[];
+const fit=()=>{cv.width=innerWidth;cv.height=innerHeight};fit();onresize=fit;
+function burst(n){for(let i=0;i<n;i++)P.push({x:Math.random()*cv.width,y:-10,vx:Math.random()*4-2,vy:Math.random()*4+2,r:Math.random()*7+4,c:`hsl(${Math.random()*360},90%,65%)`})}
+(function loop(){cx.clearRect(0,0,cv.width,cv.height);P=P.filter(p=>p.y<cv.height+20);for(const p of P){p.x+=p.vx;p.y+=p.vy;cx.fillStyle=p.c;cx.fillRect(p.x,p.y,p.r,p.r*.6)}requestAnimationFrame(loop)})();
+
+fetch('/api/s/'+encodeURIComponent(slug)).then(r=>r.ok?r.json():Promise.reject()).then(start)
+.catch(()=>{document.getElementById('app').innerHTML='<section class="scr on"><h2 class="big2">Ye surprise nahi mila 🥲</h2><p class="lead">Link dobara check karo.</p></section>'});
+
+function start(d){
+  const R=document.getElementById('app'),S=[];let cur=-1,n=esc(d.recipient);
+  const add=(html,fn,cls='')=>{const e=document.createElement('section');e.className='scr '+cls;e.innerHTML=html;R.append(e);S.push({e,fn});return e};
+  const go=i=>{if(i>=S.length)return;if(cur>=0)S[cur].e.classList.remove('on');cur=i;S[i].e.classList.add('on');S[i].fn&&S[i].fn(S[i].e)};
+  const next=()=>go(cur+1);
+  const btn=(e,t)=>{const b=document.createElement('button');b.className='pill';b.textContent=t;b.onclick=next;b.style.animation='pop .5s both';e.append(b)};
+  const tap=e=>e.addEventListener('click',()=>{if(e.dataset.d)return;e.dataset.d=1;next()});
+
+  tap(add('<img class="stk" src="/stickers/intro.webp" alt=""><p class="lead">Your birthday surprise starts here</p><small>Tap anywhere to begin</small>',0,'light'));
+  add('<img class="stk" src="/stickers/yay.webp" alt=""><h1 class="big">It\'s your birthday!<br>Yay!!! 🎉</h1>',()=>{burst(120);setTimeout(next,2400)},'hot');
+  tap(add(`<small>It's officially your day</small><h1 class="big">Happy Birthday,<br><em>${n}</em></h1>${d.age?`<p class="lead">and somehow, you are ${+d.age} already ✨</p>`:''}<img class="stk" src="/stickers/name.webp" alt=""><small>Tap to continue</small>`));
+
+  add(`<h2 class="big2">Cake first. Obviously.</h2><div class="cake"><span class="flame">🔥</span>🎂</div><p class="lead">Tap the candle to blow it out</p>`,e=>{
+    const f=e.querySelector('.flame'),h=e.querySelector('.lead');
+    e.querySelector('.cake').addEventListener('click',()=>{f.style.opacity=0;h.insertAdjacentHTML('beforebegin','<img class="stk" style="width:150px" src="/stickers/wish.webp" alt="">');h.textContent=`Wish granted ✨ Happy Birthday, ${d.recipient}!`;burst(150);btn(e,'Next 🎈')},{once:true});
+  });
+
+  if(d.balloons&&d.balloons.length)add(`<img class="stk" style="width:110px" src="/stickers/balloons.webp" alt=""><h2 class="big2">Pop the balloons 🎈</h2><small>Little things I love about you</small><div class="sky"></div><div class="msgs"></div>`,e=>{
+    const sky=e.querySelector('.sky'),m=e.querySelector('.msgs');let left=d.balloons.length;
+    d.balloons.forEach((t,i)=>{const b=document.createElement('button');b.className='bal';b.setAttribute('aria-label','Pop balloon');b.textContent='🎈';b.style.filter=`hue-rotate(${i*65}deg)`;b.style.animationDelay=i*.35+'s';
+      b.onclick=()=>{b.remove();burst(30);const c=document.createElement('div');c.className='msg';c.textContent=t;m.prepend(c);if(!--left)btn(e,'Keep going →')};sky.append(b)});
+  });
+
+  if(d.photos&&d.photos.length)add(`<img class="stk" style="width:100px" src="/stickers/photos.webp" alt=""><h2 class="big2">Remember these? 📸</h2><div class="strip">${d.photos.map(p=>`<figure><img src="${esc(p.src)}" alt=""><figcaption>${esc(p.caption)}</figcaption></figure>`).join('')}</div><small>Swipe →</small>`,e=>btn(e,'Keep going →'));
+
+  if(d.letter)add(`<img class="stk" style="width:90px" src="/stickers/letter.webp" alt=""><div class="letter"><b>Dear ${n},</b><p></p></div>`,e=>{
+    const p=e.querySelector('p'),t=d.letter;let i=0;
+    const tm=setInterval(()=>{p.textContent=t.slice(0,++i);if(i>=t.length){clearInterval(tm);btn(e,'Keep going →')}},22);
+    e.querySelector('.letter').onclick=()=>{i=t.length};
+  });
+
+  add(`<h1 class="big3">HAPPY<br>BIRTHDAY</h1><div class="script">${n}!</div><img class="stk" style="width:min(56vw,220px)" src="/stickers/finale.webp" alt=""><p class="lead">Made with love, just for you — ${esc(d.sender)} ❤️</p><button class="pill">💌 Say thanks to ${esc(d.sender)}</button>`,e=>{
+    burst(200);setInterval(()=>burst(10),1600);
+    const b=e.querySelector('button');
+    b.onclick=()=>{fetch('/api/s/'+encodeURIComponent(slug)+'/thanks',{method:'POST'});b.textContent='Sent! 💖';b.disabled=true};
+  });
+  go(0);
+}
+</script></body></html>
